@@ -3,6 +3,7 @@ import { Given, When, Then } from '../support/bdd.js';
 import { UsuariosApi } from '../api/UsuariosApi.js';
 import { ContaApi } from '../api/ContaApi.js';
 import { gerarUsuario } from '../support/dados.js';
+import { BancoQAApi } from '../api/Modulos/BancoQAApi.js';
 
 Given('que cadastrei um novo usuário pela API', async ({ request, ctx }) => {
   ctx.usuario = gerarUsuario();
@@ -58,3 +59,29 @@ Then('a resposta traz um token de acesso', async ({ ctx }) => {
 Then('o saldo da conta é {int}', async ({ ctx }, saldo) => {
   expect(ctx.corpo.account.balance).toBe(saldo);
 });
+
+Given('que faço login na API com o meu usuário do arquivo .env', async ({ request, ctx }) => {
+  const apiPage = new UsuariosApi(request);
+  const response = await apiPage.login(process.env.USUARIO_EMAIL, process.env.USUARIO_SENHA);
+
+  expect(response.status()).toBe(200);
+
+  const body = await response.json();
+  ctx.token = body.accessToken;
+
+});
+
+When('depositar {string} pela API', async ({ request, ctx }, valor) => {
+  const banco_QA_Api = new BancoQAApi(request)
+  const response = await banco_QA_Api.depositarApi(ctx.token, valor)
+
+  ctx.resposta = response;
+  ctx.body = await response.json();
+  
+});
+
+Then('confere o status {string} e a mensagem {string}', async ({ ctx }, status, mensagem) => {
+  expect(ctx.resposta.status()).toBe(Number(status));
+  expect(ctx.body.message).toBe(mensagem);
+});
+
